@@ -1,0 +1,5 @@
+/linkcheck.exe
+/linkcheck
+/linkcheck.db
+/linkcheck.db-*
+/.env
