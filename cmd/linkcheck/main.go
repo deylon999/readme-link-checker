@@ -12,5 +12,11 @@ func main() {
 	}
 
 	path := os.Args[2]
-	fmt.Println("Файл для проверки:", path)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "Не удалось прочитать файл:", err)
+		os.Exit(1)
+	}
+
+	fmt.Print(string(data))
 }
