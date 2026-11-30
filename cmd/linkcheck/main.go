@@ -20,7 +20,13 @@ func main() {
 		os.Exit(1)
 	}
 
-	for _, address := range readme.ExtractURLs(data) {
+	urls := readme.ExtractURLs(data)
+	if len(urls) == 0 {
+		fmt.Println("HTTP-ссылок не найдено")
+		return
+	}
+
+	for _, address := range urls {
 		fmt.Println(address)
 	}
 }
