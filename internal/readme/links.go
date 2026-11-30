@@ -14,6 +14,7 @@ func ExtractURLs(data []byte) []string {
 	document := markdown.Parser().Parse(text.NewReader(data))
 
 	var urls []string
+	seen := make(map[string]bool)
 	_ = ast.Walk(document, func(node ast.Node, entering bool) (ast.WalkStatus, error) {
 		if !entering {
 			return ast.WalkContinue, nil
@@ -29,9 +30,14 @@ func ExtractURLs(data []byte) []string {
 			return ast.WalkContinue, nil
 		}
 
+		if seen[address] {
+			return ast.WalkContinue, nil
+		}
+
 		parsed, err := url.Parse(address)
 		if err == nil && parsed.Hostname() != "" && (parsed.Scheme == "http" || parsed.Scheme == "https") {
 			urls = append(urls, address)
+			seen[address] = true
 		}
 
 		return ast.WalkContinue, nil
