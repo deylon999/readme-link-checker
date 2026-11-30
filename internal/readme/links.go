@@ -1,6 +1,8 @@
 package readme
 
 import (
+	"net/url"
+
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/extension"
@@ -17,11 +19,19 @@ func ExtractURLs(data []byte) []string {
 			return ast.WalkContinue, nil
 		}
 
+		var address string
 		switch link := node.(type) {
 		case *ast.Link:
-			urls = append(urls, string(link.Destination))
+			address = string(link.Destination)
 		case *ast.AutoLink:
-			urls = append(urls, string(link.URL(data)))
+			address = string(link.URL(data))
+		default:
+			return ast.WalkContinue, nil
+		}
+
+		parsed, err := url.Parse(address)
+		if err == nil && parsed.Hostname() != "" && (parsed.Scheme == "http" || parsed.Scheme == "https") {
+			urls = append(urls, address)
 		}
 
 		return ast.WalkContinue, nil

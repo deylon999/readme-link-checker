@@ -3,6 +3,8 @@ package main
 import (
 	"fmt"
 	"os"
+
+	"github.com/deylon999/readme-link-checker/internal/readme"
 )
 
 func main() {
@@ -18,5 +20,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	fmt.Print(string(data))
+	for _, address := range readme.ExtractURLs(data) {
+		fmt.Println(address)
+	}
 }
