@@ -17,5 +17,13 @@ func Check(address string) {
 	}
 	defer resp.Body.Close()
 
-	fmt.Printf("Статус ответа: %d\n\n", resp.StatusCode)
+	code := resp.StatusCode
+	switch {
+	case code >= 200 && code <= 299:
+		fmt.Println("открывается")
+	case code == 404:
+		fmt.Println("страница не найдена")
+	default:
+		fmt.Printf("Статус ответа: %d\n\n", code)
+	}
 }
