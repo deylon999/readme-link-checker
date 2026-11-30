@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/deylon999/readme-link-checker/internal/probe"
 	"github.com/deylon999/readme-link-checker/internal/readme"
 )
 
@@ -28,5 +29,6 @@ func main() {
 
 	for _, address := range urls {
 		fmt.Println(address)
+		probe.Check(address)
 	}
 }
