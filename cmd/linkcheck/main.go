@@ -1,7 +1,9 @@
 package main
 
 import (
+	"errors"
 	"fmt"
+	"net"
 	"os"
 
 	"github.com/deylon999/readme-link-checker/internal/probe"
@@ -29,6 +31,16 @@ func main() {
 
 	for _, address := range urls {
 		fmt.Println(address)
-		probe.Check(address)
+
+		_, err := probe.Check(address)
+		if err != nil {
+			var timeoutErr net.Error
+			if errors.As(err, &timeoutErr) && timeoutErr.Timeout() {
+				fmt.Println("таймаут")
+			} else {
+				fmt.Println(err)
+			}
+			continue
+		}
 	}
 }

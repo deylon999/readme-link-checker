@@ -9,11 +9,11 @@ import (
 
 var client = &http.Client{Timeout: 5 * time.Second}
 
-func Check(address string) {
+func Check(address string) (int, error) {
 	resp, err := client.Get(address)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Не получилось обратиться по адресу %s: %v\n", address, err)
-		return
+		return 0, err
 	}
 	defer resp.Body.Close()
 
@@ -32,4 +32,6 @@ func Check(address string) {
 	default:
 		fmt.Printf("Статус ответа: %d\n\n", code)
 	}
+
+	return code, nil
 }
