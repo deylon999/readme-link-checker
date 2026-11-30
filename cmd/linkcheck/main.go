@@ -32,7 +32,8 @@ func main() {
 	for _, address := range urls {
 		fmt.Println(address)
 
-		status, err := probe.Check(address)
+		status, finalURL, err := probe.Check(address)
+		fmt.Printf("   --> %s\n", finalURL)
 		if err != nil {
 			var timeoutErr net.Error
 			if errors.As(err, &timeoutErr) && timeoutErr.Timeout() {
