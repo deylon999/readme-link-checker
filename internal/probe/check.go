@@ -23,6 +23,12 @@ func Check(address string) {
 		fmt.Println("открывается")
 	case code == 404:
 		fmt.Println("страница не найдена")
+	case code == 401 || code == 403:
+		fmt.Println("доступ ограничен")
+	case code == 429:
+		fmt.Println("слишком много запросов")
+	case code >= 500 && code <= 599:
+		fmt.Println("ошибка сайта")
 	default:
 		fmt.Printf("Статус ответа: %d\n\n", code)
 	}
