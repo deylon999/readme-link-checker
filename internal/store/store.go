@@ -44,3 +44,35 @@ func Open(path string) (*sql.DB, error) {
 
 	return db, nil
 }
+
+func CreateScan(db *sql.DB, filename string, urls []string) (int64, error) {
+	tx, err := db.Begin()
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+
+	result, err := tx.Exec("INSERT INTO scans (filename) VALUES (?)", filename)
+	if err != nil {
+		return 0, err
+	}
+
+	scanID, err := result.LastInsertId()
+	if err != nil {
+		return 0, err
+	}
+
+	for _, address := range urls {
+		_, err = tx.Exec("INSERT INTO links (scan_id, url) VALUES (?, ?)", scanID, address)
+		if err != nil {
+			return 0, err
+		}
+	}
+
+	err = tx.Commit()
+	if err != nil {
+		return 0, err
+	}
+
+	return scanID, nil
+}
