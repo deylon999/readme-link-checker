@@ -34,10 +34,6 @@ func main() {
 
 		status, finalURL, err := probe.Check(address)
 
-		if finalURL != address {
-			fmt.Printf("   --> %s\n", finalURL)
-		}
-
 		if err != nil {
 			var timeoutErr net.Error
 			if errors.As(err, &timeoutErr) && timeoutErr.Timeout() {
@@ -46,6 +42,10 @@ func main() {
 				fmt.Println(err)
 			}
 			continue
+		}
+
+		if finalURL != address {
+			fmt.Printf("   --> %s\n", finalURL)
 		}
 
 		switch {
