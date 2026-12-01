@@ -21,6 +21,13 @@ const createLinksTableSQL = `
 	result TEXT
 )`
 
+type Link struct {
+	ID     int64
+	ScanID int64
+	URL    string
+	Result sql.NullString
+}
+
 func Open(path string) (*sql.DB, error) {
 	db, err := sql.Open("sqlite3", path)
 	if err != nil {
@@ -75,4 +82,16 @@ func CreateScan(db *sql.DB, filename string, urls []string) (int64, error) {
 	}
 
 	return scanID, nil
+}
+
+func GetLink(db *sql.DB, id int64) (Link, error) {
+	var link Link
+
+	row := db.QueryRow("SELECT id, scan_id, url, result FROM links WHERE id = (?)", id)
+	err := row.Scan(&link.ID, &link.ScanID, &link.URL, &link.Result)
+	if err != nil {
+		return link, err
+	}
+
+	return link, nil
 }

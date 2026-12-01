@@ -1,10 +1,27 @@
 package store
 
 import (
+	"database/sql"
 	"os"
 	"path/filepath"
 	"testing"
 )
+
+func openTestDB(t *testing.T) *sql.DB {
+	t.Helper()
+
+	path := filepath.Join(t.TempDir(), "linkcheck.db")
+
+	db, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		db.Close()
+	})
+
+	return db
+}
 
 func TestOpen(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "linkcheck.db")
@@ -32,19 +49,9 @@ func TestOpen(t *testing.T) {
 }
 
 func TestLinkStartsWithoutResult(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "linkcheck.db")
+	db := openTestDB(t)
 
-	db, err := Open(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
-
-	if _, err := os.Stat(path); err != nil {
-		t.Fatal(err)
-	}
-
-	if _, err = db.Exec("INSERT INTO scans (id, filename) VALUES (12, 'README.MD')"); err != nil {
+	if _, err := db.Exec("INSERT INTO scans (id, filename) VALUES (12, 'README.MD')"); err != nil {
 		t.Fatal(err)
 	}
 
@@ -53,7 +60,7 @@ func TestLinkStartsWithoutResult(t *testing.T) {
 	}
 
 	var resultNull int
-	err = db.QueryRow("SELECT result is NULL FROM links WHERE scan_id = 12").Scan(&resultNull)
+	err := db.QueryRow("SELECT result is NULL FROM links WHERE scan_id = 12").Scan(&resultNull)
 
 	if err != nil {
 		t.Fatal(err)
@@ -65,13 +72,7 @@ func TestLinkStartsWithoutResult(t *testing.T) {
 }
 
 func TestCreateScan(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "linkcheck.db")
-
-	db, err := Open(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
+	db := openTestDB(t)
 
 	scanID, err := CreateScan(db, "README.md", []string{
 		"https://example.com/a",
@@ -94,15 +95,9 @@ func TestCreateScan(t *testing.T) {
 }
 
 func TestCreateScanRollsBackOnLinkInsertError(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "linkcheck.db")
+	db := openTestDB(t)
 
-	db, err := Open(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
-
-	_, err = db.Exec("DROP TABLE links")
+	_, err := db.Exec("DROP TABLE links")
 	if err != nil {
 		t.Fatalf("не удалось удалить таблицу links: %v", err)
 	}
