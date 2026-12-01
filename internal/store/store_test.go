@@ -120,3 +120,35 @@ func TestCreateScanRollsBackOnLinkInsertError(t *testing.T) {
 		t.Fatalf("после отката ожидали 0 проверок, получили %d", count)
 	}
 }
+
+func TestGetLink(t *testing.T) {
+	db := openTestDB(t)
+
+	_, err := db.Exec("INSERT INTO scans (id, filename) VALUES (?, ?)", 12, "README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = db.Exec("INSERT INTO links (id, scan_id, url) VALUES (?, ?, ?)", 101, 12, "https://example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	link, err := GetLink(db, 101)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if link.ID != 101 {
+		t.Errorf("ID ссылки = %d, ожидали 101", link.ID)
+	}
+	if link.ScanID != 12 {
+		t.Errorf("ID проверки = %d, ожидали 12", link.ScanID)
+	}
+	if link.URL != "https://example.com" {
+		t.Errorf("адрес ссылки = %q, ожидали %q", link.URL, "https://example.com")
+	}
+	if link.Result.Valid {
+		t.Errorf("результат ссылки = %q, ожидали NULL", link.Result.String)
+	}
+}
