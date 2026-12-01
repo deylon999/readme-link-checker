@@ -13,6 +13,14 @@ const createScansTableSQL = `
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 )`
 
+const createLinksTableSQL = `
+	CREATE TABLE IF NOT EXISTS links (
+	id INTEGER PRIMARY KEY,
+	scan_id INTEGER NOT NULL REFERENCES scans(id),
+	url TEXT NOT NULL,
+	result TEXT
+)`
+
 func Open(path string) (*sql.DB, error) {
 	db, err := sql.Open("sqlite3", path)
 	if err != nil {
@@ -25,6 +33,11 @@ func Open(path string) (*sql.DB, error) {
 	}
 
 	if _, err := db.Exec(createScansTableSQL); err != nil {
+		db.Close()
+		return nil, err
+	}
+
+	if _, err := db.Exec(createLinksTableSQL); err != nil {
 		db.Close()
 		return nil, err
 	}
