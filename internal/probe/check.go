@@ -5,10 +5,16 @@ import (
 	"time"
 )
 
-var client = &http.Client{Timeout: 5 * time.Second}
+type Checker struct {
+	client *http.Client
+}
 
-func Check(address string) (int, string, error) {
-	resp, err := client.Get(address)
+func New(timeout time.Duration) *Checker {
+	return &Checker{client: &http.Client{Timeout: timeout}}
+}
+
+func (c *Checker) Check(address string) (int, string, error) {
+	resp, err := c.client.Get(address)
 	if err != nil {
 		return 0, "", err
 	}

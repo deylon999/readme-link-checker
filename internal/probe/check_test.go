@@ -25,7 +25,8 @@ func TestCheckReturnsStatus(t *testing.T) {
 			}))
 			defer server.Close()
 
-			status, _, err := Check(server.URL)
+			checker := New(5 * time.Second)
+			status, _, err := checker.Check(server.URL)
 			if err != nil {
 				t.Fatalf("Check вернула ошибку: %v", err)
 			}
@@ -50,7 +51,8 @@ func TestCheckFollowsRedirect(t *testing.T) {
 	}))
 	defer server.Close()
 
-	status, finalURL, err := Check(server.URL + "/old")
+	checker := New(5 * time.Second)
+	status, finalURL, err := checker.Check(server.URL + "/old")
 
 	if err != nil {
 		t.Fatalf("Check вернул ошибку: %v", err)
@@ -68,11 +70,12 @@ func TestCheckFollowsRedirect(t *testing.T) {
 
 func TestCheckReturnsTimeoutError(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		time.Sleep(6 * time.Second)
+		time.Sleep(300 * time.Millisecond)
 	}))
 	defer server.Close()
 
-	_, _, err := Check(server.URL)
+	checker := New(100 * time.Millisecond)
+	_, _, err := checker.Check(server.URL)
 	if err == nil {
 		t.Fatalf("Check вернула nil, ожидали Timeout")
 	}
