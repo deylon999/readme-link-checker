@@ -2,21 +2,49 @@ package main
 
 import (
 	"errors"
+	"flag"
 	"fmt"
 	"net"
 	"os"
 
+	"github.com/deylon999/readme-link-checker/internal/config"
 	"github.com/deylon999/readme-link-checker/internal/probe"
 	"github.com/deylon999/readme-link-checker/internal/readme"
 )
 
 func main() {
-	if len(os.Args) != 3 || os.Args[1] != "check" {
-		fmt.Fprintln(os.Stderr, "Запусти так: linkcheck check <путь к файлу>")
+	if len(os.Args) < 2 || os.Args[1] != "check" {
+		fmt.Fprintln(os.Stderr, "Запусти так: linkcheck check [--timeout 5s] <путь к файлу>")
 		os.Exit(1)
 	}
 
-	path := os.Args[2]
+	cfg, err := config.Load()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "Ошибка конфигурации:", err)
+		os.Exit(1)
+	}
+
+	fs := flag.NewFlagSet("check", flag.ContinueOnError)
+	fs.DurationVar(&cfg.Timeout, "timeout", cfg.Timeout, "таймаут HTTP-запроса")
+
+	if err := fs.Parse(os.Args[2:]); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return
+		}
+		os.Exit(1)
+	}
+
+	if fs.NArg() != 1 {
+		fmt.Fprintln(os.Stderr, "Запусти так: linkcheck check [--timeout 5s] <путь к файлу>")
+		os.Exit(1)
+	}
+
+	if err := cfg.Validate(); err != nil {
+		fmt.Fprintln(os.Stderr, "Ошибка конфигурации:", err)
+		os.Exit(1)
+	}
+
+	path := fs.Arg(0)
 	data, err := os.ReadFile(path)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "Не удалось прочитать файл:", err)
@@ -29,10 +57,11 @@ func main() {
 		return
 	}
 
+	checker := probe.New(cfg.Timeout)
 	for _, address := range urls {
 		fmt.Println(address)
 
-		status, finalURL, err := probe.Check(address)
+		status, finalURL, err := checker.Check(address)
 
 		if err != nil {
 			var timeoutErr net.Error
