@@ -19,6 +19,7 @@ func (c *Checker) Check(ctx context.Context, address string) (int, string, error
 	if err != nil {
 		return 0, "", err
 	}
+
 	resp, err := c.client.Do(req)
 	if err != nil {
 		return 0, "", err
