@@ -1,11 +1,13 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
 	"net"
 	"os"
+	"os/signal"
 
 	"github.com/deylon999/readme-link-checker/internal/config"
 	"github.com/deylon999/readme-link-checker/internal/probe"
@@ -17,6 +19,9 @@ func main() {
 		fmt.Fprintln(os.Stderr, "Запусти так: linkcheck check [--timeout 5s] <путь к файлу>")
 		os.Exit(1)
 	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
 
 	cfg, err := config.Load()
 	if err != nil {
@@ -61,12 +66,14 @@ func main() {
 	for _, address := range urls {
 		fmt.Println(address)
 
-		status, finalURL, err := checker.Check(address)
+		status, finalURL, err := checker.Check(ctx, address)
 
 		if err != nil {
 			var timeoutErr net.Error
 			if errors.As(err, &timeoutErr) && timeoutErr.Timeout() {
 				fmt.Println("таймаут")
+			} else if errors.Is(err, context.Canceled) {
+				break
 			} else {
 				fmt.Println(err)
 			}

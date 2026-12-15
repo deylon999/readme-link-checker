@@ -1,6 +1,7 @@
 package probe
 
 import (
+	"context"
 	"errors"
 	"net"
 	"net/http"
@@ -26,7 +27,9 @@ func TestCheckReturnsStatus(t *testing.T) {
 			defer server.Close()
 
 			checker := New(5 * time.Second)
-			status, _, err := checker.Check(server.URL)
+			ctx := context.Background()
+
+			status, _, err := checker.Check(ctx, server.URL)
 			if err != nil {
 				t.Fatalf("Check вернула ошибку: %v", err)
 			}
@@ -52,7 +55,9 @@ func TestCheckFollowsRedirect(t *testing.T) {
 	defer server.Close()
 
 	checker := New(5 * time.Second)
-	status, finalURL, err := checker.Check(server.URL + "/old")
+	ctx := context.Background()
+
+	status, finalURL, err := checker.Check(ctx, server.URL+"/old")
 
 	if err != nil {
 		t.Fatalf("Check вернул ошибку: %v", err)
@@ -75,7 +80,9 @@ func TestCheckReturnsTimeoutError(t *testing.T) {
 	defer server.Close()
 
 	checker := New(100 * time.Millisecond)
-	_, _, err := checker.Check(server.URL)
+	ctx := context.Background()
+
+	_, _, err := checker.Check(ctx, server.URL)
 	if err == nil {
 		t.Fatalf("Check вернула nil, ожидали Timeout")
 	}
@@ -83,5 +90,21 @@ func TestCheckReturnsTimeoutError(t *testing.T) {
 	var timeoutErr net.Error
 	if !errors.As(err, &timeoutErr) || !timeoutErr.Timeout() {
 		t.Fatalf("Получили %v, ожидали timeout-ошибку", err)
+	}
+}
+
+func TestCheckStopsWhenContextCanceled(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		time.Sleep(300 * time.Millisecond)
+	}))
+	defer server.Close()
+
+	checker := New(5 * time.Second)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	_, _, err := checker.Check(ctx, server.URL)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("получили %v, ожидали context.Canceled", err)
 	}
 }
